@@ -92,12 +92,17 @@ CREATE TABLE IF NOT EXISTS 空桩 (
 );
 """
     )
+    from app.modules import 水位见证钉
+
+    水位见证钉.初始化(c)
 
 
 def 清场归零(c) -> dict:
     初始化(c)
     for t in ("云落册", "补传轨", "溢弃账", "溢弃策", "水位钉", "入帧簿", "缓环仓", "边节点"):
         c.execute(f"DELETE FROM {t}")
+    from app.modules import 水位见证钉
+
     ts = 现在()
     c.execute(
         "INSERT INTO 边节点(节点号,名,态,入册时) VALUES(?,?,?,?)",
@@ -113,13 +118,15 @@ def 清场归零(c) -> dict:
         (环号, "节甲", 默认容量, 0, 0, 0, ts),
     )
     c.execute(
-        "INSERT INTO 水位钉(环号,已确认序,悬空序,钉时) VALUES(?,?,?,?)",
-        (环号, 0, 0, ts),
+        "INSERT INTO 水位钉(环号,已确认序,悬空序,钉时,世代) VALUES(?,?,?,?,?)",
+        (环号, 0, 0, ts, 水位见证钉.初始世代),
     )
     c.execute(
         "INSERT INTO 溢弃策(环号,策略,改时) VALUES(?,?,?)",
         (环号, "拒新", ts),
     )
+    c.commit()
+    水位见证钉.清场(c)
     c.commit()
     return 情览(c)
 
@@ -134,6 +141,7 @@ def 情览(c) -> dict:
         "环容量": 环["容量"] if 环 else 0,
         "已确认序": 水["已确认序"] if 水 else 0,
         "悬空序": 水["悬空序"] if 水 else 0,
+        "世代": 水["世代"] if 水 is not None and "世代" in 水.keys() else 0,
         "在环帧": c.execute("SELECT COUNT(*) FROM 入帧簿 WHERE 态='在环'").fetchone()[0],
         "溢弃行": c.execute("SELECT COUNT(*) FROM 溢弃账").fetchone()[0],
         "补传窗": c.execute("SELECT COUNT(*) FROM 补传轨 WHERE 态='开'").fetchone()[0],

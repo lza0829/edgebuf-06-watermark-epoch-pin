@@ -1,5 +1,6 @@
 from app.db import 连接
-from app.modules import 边缓栈
+from app.modules import 边缓栈, 水位见证钉
+from app.modules.水位见证钉 import 料袋
 
 空桩说明 = {
     "半截清缓回滚": "空桩待实装",
@@ -7,7 +8,6 @@ from app.modules import 边缓栈
     "双环互斥闸": "空桩待实装",
     "离线拒入帧": "空桩待实装",
     "跨节点串缓禁": "空桩待实装",
-    "水位见证钉": "空桩待实装",
     "满环拒新闸": "空桩待实装",
     "补传超时作废": "空桩待实装",
     "云落哈希对拍": "空桩待实装",
@@ -31,6 +31,7 @@ def 初始化库() -> None:
     c = 连接()
     try:
         边缓栈.初始化(c)
+        料袋.写袋()
         for 名, 说明 in 空桩说明.items():
             c.execute(
                 "INSERT OR IGNORE INTO 空桩(名,说明,态) VALUES(?,?,?)",
@@ -38,7 +39,9 @@ def 初始化库() -> None:
             )
         if c.execute("SELECT COUNT(*) FROM 边节点").fetchone()[0] == 0:
             边缓栈.清场归零(c)
+            水位见证钉.预置场景(c)
         else:
+            水位见证钉.补齐(c)
             c.commit()
     finally:
         c.close()
